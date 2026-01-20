@@ -75,8 +75,6 @@ register_parser("MyServiceName", MyServiceParser)
 # Now the module will automatically use this parser for MyServiceName jobs
 ```
 
-See [PARSER_HOWTO.md](./PARSER_HOWTO.md) for detailed instructions.
-
 ## Architecture
 
 The module is organized into five main steps:
@@ -87,14 +85,6 @@ The module is organized into five main steps:
 4. **Service Parsers** (`parsers/`) - Parse service-specific outputs to extract IDs
 5. **Group Creator** (`core/group_creator.py`) - Create genome/feature groups in workspace
 
-## Implementation Plan
-
-See [PLAN.md](./PLAN.md) for detailed implementation plan.
-
-## Service-Specific Parsing
-
-See [SERVICE_PARSING_GUIDE.md](./SERVICE_PARSING_GUIDE.md) for detailed information about how each service's outputs are parsed.
-
 ## Key Features
 
 - **Multiple Job Result Processing**: Process multiple job results and aggregate all IDs into one group
@@ -103,7 +93,7 @@ See [SERVICE_PARSING_GUIDE.md](./SERVICE_PARSING_GUIDE.md) for detailed informat
 - **Flexible Group Creation**: Supports both genome and feature groups
 - **Input Validation**: Validates all paths are job results and have app_ids before processing
 - **Graceful Error Handling**: Terminates gracefully with clear error messages for invalid inputs or missing parsers
-- **Direct API Integration**: Uses BV-BRC Workspace API directly (no MCP server needed)
+- **Direct API Integration**: Uses BV-BRC Workspace API directly
 - **Comprehensive Logging**: Detailed logging at each step for debugging and monitoring
 
 ## Supported Services
@@ -128,7 +118,7 @@ See [SERVICE_PARSING_GUIDE.md](./SERVICE_PARSING_GUIDE.md) for detailed informat
 - GeneTree
 - Variation
 
-**Note**: To add support for a new service, create a parser following the template in `PARSER_HOWTO.md` and register it using `register_parser()`.
+**Note**: To add support for a new service, create a parser following the template in `parsers/parser_template.py` and register it using `register_parser()`.
 
 ### Services Requiring Special Handling
 - GenomeAssembly2 (needs downstream annotation)
@@ -142,9 +132,6 @@ See [SERVICE_PARSING_GUIDE.md](./SERVICE_PARSING_GUIDE.md) for detailed informat
 bvbrc_groups_module/
 ├── __init__.py                 # Main API
 ├── README.md                   # This file
-├── PLAN.md                     # Detailed implementation plan
-├── PARSER_HOWTO.md             # How to add custom parsers
-├── SERVICE_PARSING_GUIDE.md   # Service-specific parsing details
 ├── core/                       # Core functionality
 │   ├── workspace_query.py     # Step 1: Query workspace
 │   ├── file_metadata.py       # Step 2: Get file metadata
@@ -241,5 +228,5 @@ The module is ready to use - just add service-specific parsers as needed using t
 
 ## Contact
 
-For questions or issues, refer to the implementation plan or service parsing guide.
+For questions or issues, see the code documentation and examples in the test scripts.
 
