@@ -1,0 +1,6 @@
+# Core requirements
+requests>=2.25.0  # For HTTP requests to BV-BRC Workspace API
+
+# Optional dependencies for advanced parsing:
+# gffutils>=0.10  # For advanced GFF file parsing
+# biopython>=1.79  # For advanced GenBank file parsing
