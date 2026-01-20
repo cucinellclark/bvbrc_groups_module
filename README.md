@@ -2,7 +2,7 @@
 
 ## Overview
 
-The BV-BRC Groups Module enables automatic creation of genome or feature groups from job results stored in the BV-BRC workspace. Given a workspace path to a jobs folder, the module will discover job results, analyze their outputs, and create groups containing the relevant genome or feature IDs.
+The BV-BRC Groups Module enables automatic creation of genome or feature groups from job results stored in the BV-BRC workspace. Given a list of job result paths, the module will process each job result, extract IDs from their outputs, and create a single group containing all the aggregated IDs.
 
 ## Quick Start
 
@@ -11,23 +11,44 @@ The BV-BRC Groups Module enables automatic creation of genome or feature groups 
 ```python
 from bvbrc_groups_module import create_groups_from_job_results
 
-# Create a genome group from all job results in a workspace path
+# Create a genome group from a single job result
 result = create_groups_from_job_results(
-    workspace_path="/user/home/WorkspaceOutputFolder/MyProject",
+    job_result_paths="/user/home/WorkspaceOutputFolder/MyProject/job1",
     group_type="genome",
     group_name="MyGenomeGroup",
     token="your_auth_token"
 )
 
-# Create a feature group from a specific service type
+# Create a genome group from multiple job results (all IDs aggregated into one group)
 result = create_groups_from_job_results(
-    workspace_path="/user/home/WorkspaceOutputFolder/MyProject",
-    group_type="feature",
-    group_name="MyFeatureGroup",
+    job_result_paths=[
+        "/user/home/WorkspaceOutputFolder/MyProject/job1",
+        "/user/home/WorkspaceOutputFolder/MyProject/job2",
+        "/user/home/WorkspaceOutputFolder/MyProject/job3"
+    ],
+    group_type="genome",
+    group_name="MyGenomeGroup",
+    token="your_auth_token"
+)
+
+# Filter by service type (only process specific service types)
+result = create_groups_from_job_results(
+    job_result_paths=[
+        "/user/home/WorkspaceOutputFolder/MyProject/job1",
+        "/user/home/WorkspaceOutputFolder/MyProject/job2"
+    ],
+    group_type="genome",
+    group_name="MyGenomeGroup",
     service_type="GenomeAnnotation",  # Only process annotation jobs
     token="your_auth_token"
 )
 ```
+
+**Important Notes:**
+- All paths must be job result paths (not directories)
+- All job results must have an `app_id` field
+- If any path is invalid or missing an `app_id`, the function will terminate gracefully with a clear error message listing the problematic paths
+- If a parser is not available for a detected service type, the function will terminate gracefully
 
 ### Adding a Custom Parser
 
@@ -76,17 +97,23 @@ See [SERVICE_PARSING_GUIDE.md](./SERVICE_PARSING_GUIDE.md) for detailed informat
 
 ## Key Features
 
-- **Automatic Service Detection**: Identifies service types from job result directories
+- **Multiple Job Result Processing**: Process multiple job results and aggregate all IDs into one group
+- **Automatic Service Detection**: Identifies service types from job result metadata (app_id)
 - **Service-Specific Parsing**: Each service has a dedicated parser for extracting IDs
 - **Flexible Group Creation**: Supports both genome and feature groups
-- **Error Handling**: Gracefully handles missing files, parsing errors, and invalid IDs
+- **Input Validation**: Validates all paths are job results and have app_ids before processing
+- **Graceful Error Handling**: Terminates gracefully with clear error messages for invalid inputs or missing parsers
 - **Direct API Integration**: Uses BV-BRC Workspace API directly (no MCP server needed)
 - **Comprehensive Logging**: Detailed logging at each step for debugging and monitoring
 
 ## Supported Services
 
-### Genome Group Services
-- GenomeAnnotation
+### Implemented Parsers
+- **GenomeAnnotation**: Extracts genome IDs from `*.genome` JSON files
+
+### Planned Services (Parsers Needed)
+
+#### Genome Group Services
 - ComprehensiveGenomeAnalysis
 - MetagenomeBinning
 - WholeGenomeSNPAnalysis
@@ -94,12 +121,14 @@ See [SERVICE_PARSING_GUIDE.md](./SERVICE_PARSING_GUIDE.md) for detailed informat
 - ComparativeSystems
 - BacterialGenomeTree
 
-### Feature Group Services
+#### Feature Group Services
 - GenomeAnnotation (features)
 - BLAST (Homology)
 - RNASeq
 - GeneTree
 - Variation
+
+**Note**: To add support for a new service, create a parser following the template in `PARSER_HOWTO.md` and register it using `register_parser()`.
 
 ### Services Requiring Special Handling
 - GenomeAssembly2 (needs downstream annotation)
@@ -140,7 +169,7 @@ bvbrc_groups_module/
 
 ## Implementation Status
 
-**Status**: Core Implementation Complete
+**Status**: Core Implementation Complete, GenomeAnnotation Parser Implemented
 
 - [x] Architecture design
 - [x] Service analysis
@@ -151,8 +180,11 @@ bvbrc_groups_module/
 - [x] Step 5: Group creator implementation
 - [x] Integration and main entry point
 - [x] Parser template and documentation
-- [ ] Service-specific parsers (add as needed using template)
-- [ ] Testing with real workspace data
+- [x] Multiple job result path support
+- [x] Input validation (job result paths and app_ids)
+- [x] GenomeAnnotation parser (extracts IDs from *.genome files)
+- [ ] Additional service-specific parsers (add as needed using template)
+- [x] Testing with real workspace data
 
 ## Installation
 
@@ -166,13 +198,37 @@ pip install -e bvbrc_groups_module
 pip install -r bvbrc_groups_module/requirements.txt
 ```
 
+## Example: GenomeAnnotation Parser
+
+The GenomeAnnotation parser demonstrates how parsers work:
+
+1. **Downloads** the `*.genome` file from the job result's hidden directory
+2. **Loads** it as JSON
+3. **Extracts** the `"id"` field from the JSON
+4. **Deletes** the temporary file after processing
+5. **Returns** the genome ID for group creation
+
+```python
+from bvbrc_groups_module.parsers import register_parser
+from bvbrc_groups_module.parsers.genome_annotation_parser import GenomeAnnotationParser
+
+# Register the parser
+register_parser("GenomeAnnotation", GenomeAnnotationParser)
+
+# Now use it
+result = create_groups_from_job_results(
+    job_result_paths=["/path/to/genome_annotation_job"],
+    group_type="genome",
+    group_name="MyGroup",
+    token="your_token"
+)
+```
+
 ## Next Steps
 
-1. **Test workspace querying**: Verify it discovers jobs correctly
-2. **Test file metadata**: Ensure it identifies relevant files
-3. **Test downloads**: Verify file downloading works
-4. **Create first parser**: Implement a parser for one service (e.g., GenomeAnnotation)
-5. **Test group creation**: End-to-end test with real data
+1. **Add more parsers**: Implement parsers for other services using the template
+2. **Test with multiple job results**: Verify aggregation works correctly
+3. **Extend GenomeAnnotation parser**: Add feature ID extraction for feature groups
 
 The module is ready to use - just add service-specific parsers as needed using the template!
 
